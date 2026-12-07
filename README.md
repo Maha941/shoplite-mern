@@ -1,18 +1,33 @@
-# ShopLite — MERN Mini E-Commerce Store (Module 1)
+# ShopLite — MERN Mini E-Commerce Store (`MERN07`)
 
 **Intern:** Mahjbeen (`ZYNVEX-CERT-2597`)  
 **Track:** MERN Stack | **Project Code:** `MERN07`  
-**Organization:** Zynvex Solutions (Internship Program — Batch 6)  
-**Module Completed:** Module 1 — Foundation & UI
+**Organization:** Zynvex Solutions (Internship Program — Batch 6)
 
 ---
 
-## Overview
+## Project Overview
 
-ShopLite is a clean, fast mini e-commerce storefront built on the MERN stack (`MongoDB`, `Express.js`, `React + Vite`, `Node.js`) with `Tailwind CSS` and `React Router`.
+ShopLite is an end-to-end mini online store built on the MERN stack (`MongoDB`, `Express.js`, `React + Vite`, `Node.js`) with `Tailwind CSS`, `React Router`, and `Mongoose`.
 
-### Module 1 Scope Implemented
-- **Repository & Architecture:** Git initialized with root `.gitignore`, modular `client/` and `server/` structure, and `.env` / `.env.example` configuration.
+---
+
+## Module Roadmap & Submission Status
+
+This repository is structured to track all four modules sequentially on `main`, with dedicated module branches/tags for clean review.
+
+| Module | Title | Timeline | Branch / Tag | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| **Module 1** | Foundation & UI | Nov 30 – Dec 06, 2026 | `module-1` / `v1.0-module-1` | Completed |
+| **Module 2** | Core Logic & Data | Dec 07 – Dec 13, 2026 | `module-2` / `v2.0-module-2` | Upcoming |
+| **Module 3** | Secondary Features | Dec 14 – Dec 20, 2026 | `module-3` / `v3.0-module-3` | Upcoming |
+| **Module 4** | Testing & Release | Dec 21 – Dec 27, 2026 | `module-4` / `v4.0-module-4` | Upcoming |
+
+---
+
+## Module 1: Foundation & UI (Completed)
+
+- **Repository & Architecture:** Git initialized with `main` branch, `client/` and `server/` folder architecture, `.gitignore`, and `.env` / `.env.example` configs.
 - **MongoDB Schemas (`server/models/`):**
   - `User` (`name`, `email`, `password`, `role`)
   - `Product` (`name`, `description`, `price`, `category`, `image`, `stock`, `rating`, `numReviews`, `featured`)
@@ -20,24 +35,21 @@ ShopLite is a clean, fast mini e-commerce storefront built on the MERN stack (`M
   - `Order` (`user`, `items`, `shippingAddress`, `paymentMethod`, `totalAmount`, `status`)
 - **Express Server & MongoDB Atlas Connection (`server/`):**
   - `server/config/db.js` for Mongoose Atlas connection
-  - `server/server.js` with CORS, JSON parsing, `GET /`, `GET /api/health`, 404 & error handling
+  - `server/server.js` with CORS, JSON middleware, `GET /`, `GET /api/health`, 404 & error handlers
 - **React Core Layout & Static UI (`client/`):**
-  - Responsive `Navbar` (with search bar & mobile menu) and `Footer`
-  - Client-side routing (`/`, `/products`, `/products/:id`, `*`)
-  - `HomePage` (Hero, value propositions, categories, featured products)
-  - `ProductListPage` (Category filters, keyword search, sorting, responsive grid)
-  - `ProductDetailsPage` (Image, stock status, quantity selector, specs, related products)
+  - Responsive `Navbar` (search bar & mobile menu) and `Footer`
+  - Routing via `react-router-dom` (`/`, `/products`, `/products/:id`, `*`)
+  - `HomePage`, `ProductListPage` (category filters, search, sorting), `ProductDetailsPage`, and `NotFoundPage`
 
 ---
 
 ## Folder Structure
 
 ```text
-module 1/
+shoplite-mern/
 ├── .gitignore
 ├── README.md
-├── client/
-│   ├── .env
+├── client/                     # React + Vite + Tailwind CSS frontend
 │   ├── .env.example
 │   ├── index.html
 │   ├── package.json
@@ -59,8 +71,7 @@ module 1/
 │           ├── NotFoundPage.jsx
 │           ├── ProductDetailsPage.jsx
 │           └── ProductListPage.jsx
-└── server/
-    ├── .env
+└── server/                     # Node.js + Express + Mongoose backend
     ├── .env.example
     ├── package.json
     ├── server.js
@@ -81,7 +92,7 @@ module 1/
 ```bash
 cd server
 npm install
-# Update server/.env with your MongoDB Atlas MONGO_URI
+# Copy server/.env.example to server/.env and add your MongoDB Atlas MONGO_URI
 npm run dev
 ```
 Server runs on `http://localhost:5000` (Health check: `GET /api/health`).
