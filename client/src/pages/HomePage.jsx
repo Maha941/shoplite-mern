@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
@@ -6,6 +7,7 @@ import {
   RefreshCw,
   Sparkles,
 } from 'lucide-react';
+import api from '../api/axios';
 import { PRODUCTS, CATEGORIES } from '../data/products';
 import ProductCard from '../components/ProductCard';
 
@@ -33,7 +35,23 @@ const CATEGORY_CARDS = [
 ];
 
 export default function HomePage() {
-  const featuredProducts = PRODUCTS.filter((p) => p.featured);
+  const [featuredProducts, setFeaturedProducts] = useState(() =>
+    PRODUCTS.filter((p) => p.featured)
+  );
+
+  useEffect(() => {
+    const fetchFeatured = async () => {
+      try {
+        const { data } = await api.get('/products?featured=true');
+        if (data.products && data.products.length > 0) {
+          setFeaturedProducts(data.products);
+        }
+      } catch {
+        // Fallback to static catalog if API/DB is offline
+      }
+    };
+    fetchFeatured();
+  }, []);
 
   return (
     <div>

@@ -1,6 +1,7 @@
 import { useMemo, useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Search, SlidersHorizontal } from 'lucide-react';
+import api from '../api/axios';
 import { PRODUCTS, CATEGORIES } from '../data/products';
 import ProductCard from '../components/ProductCard';
 
@@ -9,11 +10,26 @@ export default function ProductListPage() {
   const initialCategory = searchParams.get('category') || 'All';
   const initialQuery = searchParams.get('q') || '';
 
+  const [products, setProducts] = useState(PRODUCTS);
   const [selectedCategory, setSelectedCategory] = useState(
     CATEGORIES.includes(initialCategory) ? initialCategory : 'All'
   );
   const [searchQuery, setSearchQuery] = useState(initialQuery);
   const [sortBy, setSortBy] = useState('featured');
+
+  useEffect(() => {
+    const fetchProducts = async () => {
+      try {
+        const { data } = await api.get('/products');
+        if (data.products && data.products.length > 0) {
+          setProducts(data.products);
+        }
+      } catch {
+        // Fallback to static catalog if API/DB is offline
+      }
+    };
+    fetchProducts();
+  }, []);
 
   useEffect(() => {
     const paramCat = searchParams.get('category') || 'All';
@@ -36,7 +52,7 @@ export default function ProductListPage() {
   const filteredProducts = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
 
-    const list = PRODUCTS.filter((product) => {
+    const list = products.filter((product) => {
       const matchesCategory =
         selectedCategory === 'All' || product.category === selectedCategory;
       const matchesQuery =
@@ -57,7 +73,7 @@ export default function ProductListPage() {
       return [...list].sort((a, b) => b.rating - a.rating);
     }
     return list;
-  }, [selectedCategory, searchQuery, sortBy]);
+  }, [products, selectedCategory, searchQuery, sortBy]);
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
@@ -67,7 +83,7 @@ export default function ProductListPage() {
           All Products
         </h1>
         <p className="mt-1.5 text-sm text-slate-500">
-          Showing {filteredProducts.length} of {PRODUCTS.length} items
+          Showing {filteredProducts.length} of {products.length} items
         </p>
       </div>
 
