@@ -1,8 +1,23 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Star, ArrowRight } from 'lucide-react';
+import { Star, ShoppingBag, Check } from 'lucide-react';
+import { useCart } from '../context/CartContext';
 
 export default function ProductCard({ product }) {
+  const { addToCart } = useCart();
+  const [added, setAdded] = useState(false);
   const inStock = product.stock > 0;
+
+  const handleQuickAdd = async () => {
+    if (!inStock) return;
+    try {
+      await addToCart(product, 1);
+      setAdded(true);
+      setTimeout(() => setAdded(false), 1500);
+    } catch {
+      // Ignore if stock limit reached
+    }
+  };
 
   return (
     <div className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
@@ -47,13 +62,23 @@ export default function ProductCard({ product }) {
           <span className="text-lg font-bold text-slate-900">
             ${product.price.toFixed(2)}
           </span>
-          <Link
-            to={`/products/${product._id}`}
-            className="inline-flex items-center gap-1 text-sm font-semibold text-brand-600 transition-colors hover:text-brand-700"
+          <button
+            type="button"
+            disabled={!inStock}
+            onClick={handleQuickAdd}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-700 transition hover:bg-brand-600 hover:text-white disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400"
           >
-            Details
-            <ArrowRight className="h-4 w-4" />
-          </Link>
+            {added ? (
+              <>
+                <Check className="h-3.5 w-3.5" /> Added
+              </>
+            ) : (
+              <>
+                <ShoppingBag className="h-3.5 w-3.5" />
+                {inStock ? 'Add' : 'Sold Out'}
+              </>
+            )}
+          </button>
         </div>
       </div>
     </div>

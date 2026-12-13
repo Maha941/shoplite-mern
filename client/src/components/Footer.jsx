@@ -64,7 +64,7 @@ export default function Footer() {
             <ul className="mt-3 space-y-2 text-sm text-slate-600">
               <li>Project Code: MERN07</li>
               <li>Track: MERN Stack</li>
-              <li>Module 1: Foundation &amp; UI</li>
+              <li>Module 2: Core Logic &amp; Data</li>
               <li>Zynvex Solutions — Batch 6</li>
             </ul>
           </div>

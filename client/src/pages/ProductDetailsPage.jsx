@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -9,14 +9,77 @@ import {
   Minus,
   Plus,
 } from 'lucide-react';
+import api from '../api/axios';
 import { PRODUCTS } from '../data/products';
+import { useCart } from '../context/CartContext';
 import ProductCard from '../components/ProductCard';
 
 export default function ProductDetailsPage() {
   const { id } = useParams();
-  const product = PRODUCTS.find((item) => item._id === id);
+  const { addToCart } = useCart();
+
+  const [product, setProduct] = useState(() =>
+    PRODUCTS.find((item) => item._id === id) || null
+  );
+  const [relatedProducts, setRelatedProducts] = useState([]);
+  const [loading, setLoading] = useState(!product);
   const [quantity, setQuantity] = useState(1);
-  const [addedNotice, setAddedNotice] = useState(false);
+  const [addedNotice, setAddedNotice] = useState('');
+  const [errorNotice, setErrorNotice] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    const loadProduct = async () => {
+      const staticMatch = PRODUCTS.find((item) => item._id === id);
+      if (staticMatch) {
+        setProduct(staticMatch);
+        setRelatedProducts(
+          PRODUCTS.filter(
+            (item) =>
+              item.category === staticMatch.category && item._id !== staticMatch._id
+          ).slice(0, 4)
+        );
+        setLoading(false);
+        return;
+      }
+
+      setLoading(true);
+      try {
+        const { data } = await api.get(`/products/${id}`);
+        if (!active) return;
+        setProduct(data.product);
+        const listRes = await api.get(
+          `/products?category=${encodeURIComponent(data.product.category)}`
+        );
+        if (!active) return;
+        setRelatedProducts(
+          (listRes.data.products || [])
+            .filter((item) => item._id !== data.product._id)
+            .slice(0, 4)
+        );
+      } catch {
+        if (active) setProduct(null);
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+
+    loadProduct();
+    setQuantity(1);
+    setAddedNotice('');
+    setErrorNotice('');
+    return () => {
+      active = false;
+    };
+  }, [id]);
+
+  if (loading) {
+    return (
+      <div className="mx-auto max-w-3xl px-4 py-20 text-center text-sm text-slate-500">
+        Loading product details...
+      </div>
+    );
+  }
 
   if (!product) {
     return (
@@ -38,13 +101,18 @@ export default function ProductDetailsPage() {
   }
 
   const inStock = product.stock > 0;
-  const relatedProducts = PRODUCTS.filter(
-    (item) => item.category === product.category && item._id !== product._id
-  ).slice(0, 4);
 
-  const handleStaticAddToCart = () => {
-    setAddedNotice(true);
-    setTimeout(() => setAddedNotice(false), 2500);
+  const handleAddToCart = async () => {
+    setErrorNotice('');
+    try {
+      await addToCart(product, quantity);
+      setAddedNotice(`Added ${quantity} × ${product.name} to your cart.`);
+      setTimeout(() => setAddedNotice(''), 2500);
+    } catch (err) {
+      setErrorNotice(
+        err.response?.data?.message || 'Unable to add item to cart.'
+      );
+    }
   };
 
   return (
@@ -148,7 +216,7 @@ export default function ProductDetailsPage() {
             <button
               type="button"
               disabled={!inStock}
-              onClick={handleStaticAddToCart}
+              onClick={handleAddToCart}
               className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-brand-600 px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:bg-slate-300 sm:flex-none sm:min-w-52"
             >
               <ShoppingBag className="h-4 w-4" />
@@ -158,8 +226,15 @@ export default function ProductDetailsPage() {
 
           {addedNotice && (
             <p className="mt-3 text-sm font-medium text-emerald-600">
-              Added {quantity} &times; {product.name} (Module 1 static preview —
-              persistent cart connects in Module 2).
+              {addedNotice}{' '}
+              <Link to="/cart" className="underline">
+                View Cart
+              </Link>
+            </p>
+          )}
+          {errorNotice && (
+            <p className="mt-3 text-sm font-medium text-rose-600">
+              {errorNotice}
             </p>
           )}
 
