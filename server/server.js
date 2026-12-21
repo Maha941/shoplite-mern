@@ -28,7 +28,7 @@ app.get('/', (req, res) => {
   res.json({
     name: 'ShopLite API',
     projectCode: 'MERN07',
-    module: 'Module 3 - Secondary Features',
+    module: 'Module 4 - Testing & Release',
     status: 'running',
   });
 });
@@ -83,4 +83,8 @@ const startServer = async () => {
   });
 };
 
-startServer();
+if (require.main === module) {
+  startServer();
+}
+
+module.exports = app;
