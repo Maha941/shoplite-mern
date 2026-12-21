@@ -9,6 +9,7 @@ import {
   User,
   LogOut,
   Package,
+  Shield,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
@@ -84,6 +85,15 @@ export default function Navbar() {
 
           {isAuthenticated ? (
             <>
+              {user?.role === 'admin' && (
+                <NavLink
+                  to="/admin"
+                  className="inline-flex items-center gap-1 text-sm font-semibold text-brand-600 hover:text-brand-700"
+                >
+                  <Shield className="h-4 w-4" />
+                  Admin
+                </NavLink>
+              )}
               <NavLink
                 to="/orders"
                 className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-slate-900"
@@ -196,6 +206,15 @@ export default function Navbar() {
             </NavLink>
             {isAuthenticated ? (
               <>
+                {user?.role === 'admin' && (
+                  <NavLink
+                    to="/admin"
+                    onClick={() => setMenuOpen(false)}
+                    className={navLinkClass}
+                  >
+                    Admin Dashboard
+                  </NavLink>
+                )}
                 <NavLink
                   to="/orders"
                   onClick={() => setMenuOpen(false)}

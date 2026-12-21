@@ -1,12 +1,13 @@
 const mongoose = require('mongoose');
 const Product = require('../models/Product');
 
-// @desc    Get all products (with optional category, search, featured, sort)
+// @desc    Get all products (with optional category, search, featured, price range, inStock, sort, pagination)
 // @route   GET /api/products
 // @access  Public
 const getProducts = async (req, res, next) => {
   try {
-    const { category, q, featured, sort } = req.query;
+    const { category, q, featured, sort, minPrice, maxPrice, inStock, page, limit } =
+      req.query;
     const filter = {};
 
     if (category && category !== 'All') {
@@ -15,6 +16,23 @@ const getProducts = async (req, res, next) => {
 
     if (featured === 'true') {
       filter.featured = true;
+    }
+
+    if (inStock === 'true') {
+      filter.stock = { $gt: 0 };
+    }
+
+    if (minPrice !== undefined || maxPrice !== undefined) {
+      filter.price = {};
+      if (minPrice !== undefined && minPrice !== '') {
+        filter.price.$gte = Number(minPrice);
+      }
+      if (maxPrice !== undefined && maxPrice !== '') {
+        filter.price.$lte = Number(maxPrice);
+      }
+      if (Object.keys(filter.price).length === 0) {
+        delete filter.price;
+      }
     }
 
     if (q && q.trim()) {
@@ -29,13 +47,26 @@ const getProducts = async (req, res, next) => {
       newest: { createdAt: -1 },
     };
 
-    const products = await Product.find(filter).sort(
+    const total = await Product.countDocuments(filter);
+    const pageNum = Math.max(1, parseInt(page, 10) || 1);
+    const limitNum = limit ? Math.max(1, parseInt(limit, 10)) : 0;
+
+    let query = Product.find(filter).sort(
       sortOptions[sort] || { featured: -1, createdAt: -1 }
     );
+
+    if (limitNum > 0) {
+      query = query.skip((pageNum - 1) * limitNum).limit(limitNum);
+    }
+
+    const products = await query;
 
     return res.status(200).json({
       success: true,
       count: products.length,
+      total,
+      page: pageNum,
+      pages: limitNum > 0 ? Math.max(1, Math.ceil(total / limitNum)) : 1,
       products,
     });
   } catch (error) {

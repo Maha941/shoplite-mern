@@ -2,9 +2,11 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Star, ShoppingBag, Check } from 'lucide-react';
 import { useCart } from '../context/CartContext';
+import { useToast } from '../context/ToastContext';
 
 export default function ProductCard({ product }) {
   const { addToCart } = useCart();
+  const { showToast } = useToast();
   const [added, setAdded] = useState(false);
   const inStock = product.stock > 0;
 
@@ -13,9 +15,13 @@ export default function ProductCard({ product }) {
     try {
       await addToCart(product, 1);
       setAdded(true);
+      showToast(`Added "${product.name}" to cart`, 'success');
       setTimeout(() => setAdded(false), 1500);
-    } catch {
-      // Ignore if stock limit reached
+    } catch (err) {
+      showToast(
+        err.response?.data?.message || 'Unable to add item to cart',
+        'error'
+      );
     }
   };
 

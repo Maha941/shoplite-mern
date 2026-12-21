@@ -28,7 +28,7 @@ app.get('/', (req, res) => {
   res.json({
     name: 'ShopLite API',
     projectCode: 'MERN07',
-    module: 'Module 2 - Core Logic & Data',
+    module: 'Module 3 - Secondary Features',
     status: 'running',
   });
 });
