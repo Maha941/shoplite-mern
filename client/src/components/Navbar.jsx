@@ -1,30 +1,32 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
-import {
-  ShoppingBag,
-  Search,
-  Menu,
-  X,
-  Store,
-  User,
-  LogOut,
-  Package,
-  Shield,
-} from 'lucide-react';
+import { Menu, X, Search, User, LogOut, Package, Shield } from 'lucide-react';
+import KovaLogo from './KovaLogo';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
+import { updateCounters } from '../utils/stylingBag';
 
 export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const navigate = useNavigate();
   const { user, isAuthenticated, logout } = useAuth();
   const { cartCount } = useCart();
 
+  useEffect(() => {
+    updateCounters();
+  }, [cartCount]);
+
+  const handleOpenBag = () => {
+    window.dispatchEvent(new CustomEvent('runway:open-bag'));
+  };
+
   const handleSearch = (e) => {
     e.preventDefault();
-    const query = searchTerm.trim();
-    navigate(query ? `/products?q=${encodeURIComponent(query)}` : '/products');
+    const q = searchTerm.trim();
+    navigate(q ? `/products?q=${encodeURIComponent(q)}` : '/products');
+    setSearchOpen(false);
     setMenuOpen(false);
   };
 
@@ -34,223 +36,228 @@ export default function Navbar() {
     navigate('/');
   };
 
-  const navLinkClass = ({ isActive }) =>
-    `text-sm font-medium transition-colors ${
-      isActive ? 'text-brand-600' : 'text-slate-600 hover:text-slate-900'
-    }`;
-
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/90 backdrop-blur-md">
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6 lg:px-8">
-        {/* Brand */}
-        <Link to="/" className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-600 text-white shadow-sm">
-            <Store className="h-5 w-5" />
-          </div>
-          <div>
-            <span className="text-lg font-bold tracking-tight text-slate-900">
-              ShopLite
-            </span>
-            <span className="ml-1.5 hidden rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-brand-700 sm:inline-block">
-              Store
-            </span>
-          </div>
+    <>
+      <header className="site-header shopify-section-group-header-group">
+        <Link to="/" className="brand" aria-label="KOVA Runway home">
+          <KovaLogo />
         </Link>
 
-        {/* Desktop Search */}
-        <form
-          onSubmit={handleSearch}
-          className="hidden max-w-md flex-1 items-center md:flex"
-        >
-          <div className="relative w-full">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <input
-              type="text"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Search products, categories..."
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-10 pr-4 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/20"
-            />
-          </div>
-        </form>
-
-        {/* Desktop Nav & Actions */}
-        <nav className="hidden items-center gap-5 md:flex">
-          <NavLink to="/" end className={navLinkClass}>
+        <nav aria-label="Main navigation">
+          <NavLink to="/" end>
             Home
           </NavLink>
-          <NavLink to="/products" className={navLinkClass}>
-            Products
-          </NavLink>
-
+          <NavLink to="/products">Products</NavLink>
           {isAuthenticated ? (
             <>
-              {user?.role === 'admin' && (
-                <NavLink
-                  to="/admin"
-                  className="inline-flex items-center gap-1 text-sm font-semibold text-brand-600 hover:text-brand-700"
-                >
-                  <Shield className="h-4 w-4" />
-                  Admin
-                </NavLink>
-              )}
-              <NavLink
-                to="/orders"
-                className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-slate-900"
-              >
-                <Package className="h-4 w-4" />
-                Orders
-              </NavLink>
-              <span className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-700">
-                <User className="h-4 w-4 text-brand-600" />
-                {user?.name?.split(' ')[0]}
-              </span>
+              {user?.role === 'admin' && <NavLink to="/admin">Admin</NavLink>}
+              <NavLink to="/orders">Orders</NavLink>
               <button
                 type="button"
                 onClick={handleLogout}
-                title="Sign out"
-                className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                className="cursor-pointer border-0 bg-transparent py-3 text-[#151413] hover:underline hover:underline-offset-4"
               >
-                <LogOut className="h-3.5 w-3.5" />
                 Logout
               </button>
             </>
           ) : (
-            <div className="flex items-center gap-3">
-              <NavLink to="/login" className={navLinkClass}>
-                Login
-              </NavLink>
-              <Link
-                to="/register"
-                className="rounded-xl bg-brand-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-brand-700"
-              >
-                Sign Up
-              </Link>
-            </div>
+            <>
+              <NavLink to="/login">Login</NavLink>
+              <NavLink to="/register">Sign Up</NavLink>
+            </>
           )}
-
-          <Link
-            to="/cart"
-            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50"
-          >
-            <ShoppingBag className="h-4 w-4 text-brand-600" />
-            <span>Cart</span>
-            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-600 px-1.5 text-[11px] font-semibold text-white">
-              {cartCount}
-            </span>
-          </Link>
         </nav>
 
-        {/* Mobile Actions */}
-        <div className="flex items-center gap-2 md:hidden">
-          <Link
-            to="/cart"
-            className="relative inline-flex items-center justify-center rounded-lg p-2 text-slate-700 hover:bg-slate-100"
-            aria-label="Cart"
-          >
-            <ShoppingBag className="h-5 w-5 text-brand-600" />
-            {cartCount > 0 && (
-              <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-600 px-1 text-[10px] font-bold text-white">
-                {cartCount}
-              </span>
-            )}
-          </Link>
+        <div className="flex items-center gap-1">
           <button
             type="button"
-            onClick={() => setMenuOpen((prev) => !prev)}
-            aria-label="Toggle navigation menu"
-            className="inline-flex items-center justify-center rounded-lg p-2 text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+            className="site-header-icon-btn"
+            aria-label="Search catalog"
+            onClick={() => setSearchOpen((prev) => !prev)}
           >
-            {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            <Search className="h-[18px] w-[18px]" strokeWidth={1.5} />
+          </button>
+
+          <button
+            id="open-bag"
+            type="button"
+            className="site-header-bag"
+            aria-label="Open styling bag"
+            onClick={handleOpenBag}
+          >
+            <svg
+              width="22"
+              height="24"
+              viewBox="0 0 24 26"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.3"
+              aria-hidden="true"
+            >
+              <path d="M4 8h16l1 16H3L4 8zM8 8V6a4 4 0 0 1 8 0v2" />
+            </svg>
+            <span data-cart-count>{cartCount}</span>
+          </button>
+
+          <button
+            type="button"
+            className="site-header-icon-btn md:hidden"
+            aria-label="Toggle navigation menu"
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen((prev) => !prev)}
+          >
+            {menuOpen ? (
+              <X className="h-5 w-5" strokeWidth={1.5} />
+            ) : (
+              <Menu className="h-5 w-5" strokeWidth={1.5} />
+            )}
           </button>
         </div>
-      </div>
+      </header>
 
-      {/* Mobile Dropdown */}
-      {menuOpen && (
-        <div className="border-t border-slate-200 bg-white px-4 py-4 md:hidden">
-          <form onSubmit={handleSearch} className="mb-4">
-            <div className="relative">
-              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+      {/* Expandable Search Bar */}
+      {searchOpen && (
+        <div className="border-b border-[#e4e4e4] bg-white px-5 py-4 md:px-10">
+          <form
+            onSubmit={handleSearch}
+            className="mx-auto flex max-w-2xl items-center gap-3"
+          >
+            <div className="relative flex-1">
+              <Search
+                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#66625c]"
+                strokeWidth={1.5}
+              />
               <input
                 type="text"
+                autoFocus
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Search products..."
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-10 pr-4 text-sm text-slate-900 focus:border-brand-500 focus:bg-white focus:outline-none"
+                placeholder="Search silhouettes, footwear, outerwear..."
+                className="w-full border border-[#c8c8c8] bg-white py-2.5 pl-10 pr-4 text-sm text-[#151413] placeholder:text-[#66625c] focus:border-[#151413] focus:outline-none"
               />
             </div>
-          </form>
-          <div className="flex flex-col gap-3">
-            <NavLink
-              to="/"
-              end
-              onClick={() => setMenuOpen(false)}
-              className={navLinkClass}
+            <button
+              type="submit"
+              className="bg-[#151413] px-5 py-2.5 text-xs font-medium uppercase tracking-[0.14em] text-white transition hover:bg-[#0e0e0e]"
             >
-              Home
-            </NavLink>
-            <NavLink
+              Search
+            </button>
+            <button
+              type="button"
+              onClick={() => setSearchOpen(false)}
+              className="p-2 text-[#66625c] hover:text-[#151413]"
+              aria-label="Close search"
+            >
+              <X className="h-4 w-4" strokeWidth={1.5} />
+            </button>
+          </form>
+        </div>
+      )}
+
+      {/* Mobile Slide-Down Drawer */}
+      {menuOpen && (
+        <div className="fixed inset-x-0 top-[68px] z-50 border-b border-[#c8c8c8] bg-white px-5 py-6 shadow-xl md:hidden">
+          <form onSubmit={handleSearch} className="mb-5 flex gap-2">
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Search products..."
+              className="flex-1 border border-[#c8c8c8] bg-white px-3.5 py-2.5 text-sm text-[#151413] placeholder:text-[#66625c] focus:border-[#151413] focus:outline-none"
+            />
+            <button
+              type="submit"
+              className="bg-[#151413] px-4 py-2.5 text-xs font-medium uppercase tracking-[0.12em] text-white"
+            >
+              Go
+            </button>
+          </form>
+
+          <div className="flex flex-col divide-y divide-[#e4e4e4] text-[15px]">
+            <Link
+              to="/"
+              onClick={() => setMenuOpen(false)}
+              className="flex min-h-[48px] items-center justify-between font-medium text-[#151413]"
+            >
+              <span>Home</span>
+              <span className="text-[10px] uppercase tracking-[0.18em] text-[#66625c]">
+                01
+              </span>
+            </Link>
+            <Link
               to="/products"
               onClick={() => setMenuOpen(false)}
-              className={navLinkClass}
+              className="flex min-h-[48px] items-center justify-between font-medium text-[#151413]"
             >
-              Products
-            </NavLink>
-            <NavLink
+              <span>Products</span>
+              <span className="text-[10px] uppercase tracking-[0.18em] text-[#66625c]">
+                02
+              </span>
+            </Link>
+            <Link
               to="/cart"
               onClick={() => setMenuOpen(false)}
-              className={navLinkClass}
+              className="flex min-h-[48px] items-center justify-between font-medium text-[#151413]"
             >
-              Cart ({cartCount})
-            </NavLink>
+              <span>Cart ({cartCount})</span>
+              <span className="text-[10px] uppercase tracking-[0.18em] text-[#66625c]">
+                03
+              </span>
+            </Link>
+          </div>
+
+          <div className="mt-5 flex flex-wrap gap-3 border-t border-[#e4e4e4] pt-5">
             {isAuthenticated ? (
               <>
-                {user?.role === 'admin' && (
-                  <NavLink
-                    to="/admin"
-                    onClick={() => setMenuOpen(false)}
-                    className={navLinkClass}
-                  >
-                    Admin Dashboard
-                  </NavLink>
-                )}
-                <NavLink
+                <Link
                   to="/orders"
                   onClick={() => setMenuOpen(false)}
-                  className={navLinkClass}
+                  className="inline-flex flex-1 items-center justify-center gap-2 border border-[#c8c8c8] px-4 py-3 text-xs font-medium uppercase tracking-[0.12em] text-[#151413]"
                 >
-                  My Orders
-                </NavLink>
+                  <Package className="h-3.5 w-3.5" />
+                  Orders
+                </Link>
+                {user?.role === 'admin' && (
+                  <Link
+                    to="/admin"
+                    onClick={() => setMenuOpen(false)}
+                    className="inline-flex flex-1 items-center justify-center gap-2 border border-[#c8c8c8] px-4 py-3 text-xs font-medium uppercase tracking-[0.12em] text-[#151413]"
+                  >
+                    <Shield className="h-3.5 w-3.5" />
+                    Admin
+                  </Link>
+                )}
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="text-left text-sm font-medium text-rose-600"
+                  className="inline-flex w-full items-center justify-center gap-2 bg-[#151413] px-4 py-3 text-xs font-medium uppercase tracking-[0.12em] text-white"
                 >
-                  Logout ({user?.name})
+                  <LogOut className="h-3.5 w-3.5" />
+                  Sign Out ({user?.name?.split(' ')[0]})
                 </button>
               </>
             ) : (
               <>
-                <NavLink
+                <Link
                   to="/login"
                   onClick={() => setMenuOpen(false)}
-                  className={navLinkClass}
+                  className="inline-flex flex-1 items-center justify-center gap-2 border border-[#151413] px-4 py-3 text-xs font-medium uppercase tracking-[0.12em] text-[#151413]"
                 >
-                  Login
-                </NavLink>
-                <NavLink
+                  <User className="h-3.5 w-3.5" />
+                  Sign In
+                </Link>
+                <Link
                   to="/register"
                   onClick={() => setMenuOpen(false)}
-                  className={navLinkClass}
+                  className="inline-flex flex-1 items-center justify-center bg-[#151413] px-4 py-3 text-xs font-medium uppercase tracking-[0.12em] text-white"
                 >
-                  Sign Up
-                </NavLink>
+                  Join KOVA
+                </Link>
               </>
             )}
           </div>
         </div>
       )}
-    </header>
+    </>
   );
 }

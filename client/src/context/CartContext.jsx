@@ -1,14 +1,27 @@
-import { createContext, useContext, useEffect, useMemo, useState, useCallback } from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  useCallback,
+} from 'react';
 import api from '../api/axios';
 import { useAuth } from './AuthContext';
+import {
+  UNIFIED_CART_KEY,
+  calculateBundleDiscount,
+  getItemKey,
+  updateCounters,
+} from '../utils/stylingBag';
 
 const CartContext = createContext(null);
-const GUEST_CART_KEY = 'shoplite_guest_cart';
 
 const readGuestCart = () => {
   try {
-    const raw = localStorage.getItem(GUEST_CART_KEY);
-    return raw ? JSON.parse(raw) : [];
+    const raw = localStorage.getItem(UNIFIED_CART_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
   } catch {
     return [];
   }
@@ -19,17 +32,35 @@ export function CartProvider({ children }) {
   const [items, setItems] = useState(readGuestCart);
   const [loading, setLoading] = useState(false);
 
+  const saveGuestItems = useCallback((nextItems) => {
+    try {
+      localStorage.setItem(UNIFIED_CART_KEY, JSON.stringify(nextItems));
+    } catch {
+      // ignore storage errors
+    }
+    setItems(nextItems);
+    updateCounters(nextItems);
+  }, []);
+
   const refreshCart = useCallback(async () => {
     if (!isAuthenticated) {
-      setItems(readGuestCart());
+      const guest = readGuestCart();
+      setItems(guest);
+      updateCounters(guest);
       return;
     }
     setLoading(true);
     try {
       const { data } = await api.get('/cart');
-      setItems(data.cart?.items || []);
+      const serverItems = data.cart?.items || [];
+      const localRunway = readGuestCart().filter((i) => i.source === 'runway');
+      const merged = [...serverItems, ...localRunway];
+      setItems(merged);
+      updateCounters(merged);
     } catch {
-      // Keep current items if backend is temporarily unreachable
+      const guest = readGuestCart();
+      setItems(guest);
+      updateCounters(guest);
     } finally {
       setLoading(false);
     }
@@ -39,27 +70,41 @@ export function CartProvider({ children }) {
     refreshCart();
   }, [refreshCart]);
 
-  const saveGuestItems = (nextItems) => {
-    localStorage.setItem(GUEST_CART_KEY, JSON.stringify(nextItems));
-    setItems(nextItems);
-  };
+  // Listen to RunwayHero / StylingBagDialog updates
+  useEffect(() => {
+    const onBagChange = () => {
+      const guest = readGuestCart();
+      setItems(guest);
+      updateCounters(guest);
+    };
+    window.addEventListener('runway:bag-change', onBagChange);
+    return () => window.removeEventListener('runway:bag-change', onBagChange);
+  }, []);
 
-  const addToCart = async (product, quantity = 1) => {
-    if (isAuthenticated) {
-      const { data } = await api.post('/cart', {
-        productId: product._id,
-        quantity,
-      });
-      setItems(data.cart?.items || []);
-      return;
+  const addToCart = async (product, quantity = 1, meta = {}) => {
+    const key = meta.size ? `${product._id}::${meta.size}` : product._id;
+
+    if (isAuthenticated && meta.source !== 'runway') {
+      try {
+        const { data } = await api.post('/cart', {
+          productId: product._id,
+          quantity,
+        });
+        const serverItems = data.cart?.items || [];
+        setItems(serverItems);
+        updateCounters(serverItems);
+        return;
+      } catch {
+        // Fallback to local cart if backend DB is offline
+      }
     }
 
     const current = readGuestCart();
-    const existing = current.find((item) => item.product._id === product._id);
+    const existing = current.find((item) => getItemKey(item) === key);
     let next;
     if (existing) {
       next = current.map((item) =>
-        item.product._id === product._id
+        getItemKey(item) === key
           ? {
               ...item,
               quantity: Math.min(product.stock || 99, item.quantity + quantity),
@@ -67,60 +112,94 @@ export function CartProvider({ children }) {
           : item
       );
     } else {
-      next = [...current, { product, quantity }];
+      next = [...current, { product, quantity, ...meta }];
     }
     saveGuestItems(next);
   };
 
-  const updateQuantity = async (productId, quantity) => {
-    if (isAuthenticated) {
-      const { data } = await api.put(`/cart/${productId}`, { quantity });
-      setItems(data.cart?.items || []);
-      return;
+  const updateQuantity = async (itemKeyOrId, quantity) => {
+    const current = readGuestCart();
+    const target = current.find(
+      (item) => getItemKey(item) === itemKeyOrId || item.product?._id === itemKeyOrId
+    );
+
+    if (isAuthenticated && target && target.source !== 'runway') {
+      try {
+        const { data } = await api.put(`/cart/${target.product._id}`, { quantity });
+        setItems(data.cart?.items || []);
+        return;
+      } catch {
+        // fallback to local
+      }
     }
 
-    const current = readGuestCart();
     const next =
       quantity <= 0
-        ? current.filter((item) => item.product._id !== productId)
+        ? current.filter(
+            (item) =>
+              getItemKey(item) !== itemKeyOrId && item.product?._id !== itemKeyOrId
+          )
         : current.map((item) =>
-            item.product._id === productId ? { ...item, quantity } : item
+            getItemKey(item) === itemKeyOrId || item.product?._id === itemKeyOrId
+              ? { ...item, quantity: Math.min(item.product?.stock || 99, quantity) }
+              : item
           );
     saveGuestItems(next);
   };
 
-  const removeFromCart = async (productId) => {
-    if (isAuthenticated) {
-      const { data } = await api.delete(`/cart/${productId}`);
-      setItems(data.cart?.items || []);
-      return;
+  const removeFromCart = async (itemKeyOrId) => {
+    const current = readGuestCart();
+    const target = current.find(
+      (item) => getItemKey(item) === itemKeyOrId || item.product?._id === itemKeyOrId
+    );
+
+    if (isAuthenticated && target && target.source !== 'runway') {
+      try {
+        const { data } = await api.delete(`/cart/${target.product._id}`);
+        setItems(data.cart?.items || []);
+        return;
+      } catch {
+        // fallback to local
+      }
     }
 
-    const next = readGuestCart().filter((item) => item.product._id !== productId);
+    const next = current.filter(
+      (item) =>
+        getItemKey(item) !== itemKeyOrId && item.product?._id !== itemKeyOrId
+    );
     saveGuestItems(next);
   };
 
   const clearCart = async () => {
     if (isAuthenticated) {
-      await api.delete('/cart');
-      setItems([]);
-      return;
+      try {
+        await api.delete('/cart');
+      } catch {
+        // fallback to local
+      }
     }
     saveGuestItems([]);
   };
 
   const cartCount = useMemo(
-    () => items.reduce((sum, item) => sum + item.quantity, 0),
+    () => items.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0),
     [items]
   );
 
   const subtotal = useMemo(
     () =>
       items.reduce(
-        (sum, item) => sum + (item.product?.price || 0) * item.quantity,
+        (sum, item) => sum + (Number(item.product?.price) || 0) * (item.quantity || 0),
         0
       ),
     [items]
+  );
+
+  const bundleDiscount = useMemo(() => calculateBundleDiscount(items), [items]);
+
+  const total = useMemo(
+    () => Math.max(0, Math.round((subtotal - bundleDiscount) * 100) / 100),
+    [subtotal, bundleDiscount]
   );
 
   return (
@@ -130,6 +209,8 @@ export function CartProvider({ children }) {
         loading,
         cartCount,
         subtotal,
+        bundleDiscount,
+        total,
         addToCart,
         updateQuantity,
         removeFromCart,

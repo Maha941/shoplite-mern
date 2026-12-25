@@ -7,6 +7,7 @@ import ProtectedRoute from './components/ProtectedRoute';
 import AdminRoute from './components/AdminRoute';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
+import StylingBagDialog from './components/StylingBagDialog';
 import HomePage from './pages/HomePage';
 import ProductListPage from './pages/ProductListPage';
 import ProductDetailsPage from './pages/ProductDetailsPage';
@@ -25,7 +26,7 @@ export default function App() {
         <AuthProvider>
           <CartProvider>
             <BrowserRouter>
-              <div className="flex min-h-screen flex-col bg-slate-50">
+              <div className="flex min-h-screen flex-col bg-white text-[#151413]">
                 <Navbar />
                 <main className="flex-1">
                   <Routes>
@@ -38,14 +39,7 @@ export default function App() {
                     <Route path="/cart" element={<CartPage />} />
                     <Route path="/login" element={<LoginPage />} />
                     <Route path="/register" element={<RegisterPage />} />
-                    <Route
-                      path="/checkout"
-                      element={
-                        <ProtectedRoute>
-                          <CheckoutPage />
-                        </ProtectedRoute>
-                      }
-                    />
+                    <Route path="/checkout" element={<CheckoutPage />} />
                     <Route
                       path="/orders"
                       element={
@@ -66,6 +60,7 @@ export default function App() {
                   </Routes>
                 </main>
                 <Footer />
+                <StylingBagDialog />
               </div>
             </BrowserRouter>
           </CartProvider>
