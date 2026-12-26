@@ -478,7 +478,7 @@ runway-section.rw--cursor .rw__stage * {
   pointer-events: none;
   -webkit-user-drag: none;
   user-select: none;
-  opacity: 0;
+  opacity: 1;
 }
 
 .rw__art img[data-model-image].is-decoded {

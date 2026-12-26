@@ -118,8 +118,11 @@ export function defineRunwayElement() {
       this.cursorTX = 0;
       this.cursorTY = 0;
 
-      // Decode all model images
-      this.querySelectorAll('img[data-model-image]').forEach((img) => this._decodeImg(img));
+      // Decode all model images (and ensure visible immediately when ready)
+      this.querySelectorAll('img[data-model-image]').forEach((img) => {
+        img.classList.add('is-decoded');
+        this._decodeImg(img);
+      });
 
       // Init intro reveal
       this.classList.add('rw--js');
@@ -613,7 +616,9 @@ export function defineRunwayElement() {
           const bottom = H - feet;
           const blur = sl <= 1 ? 1.8 * sl : Math.min(1.8 + (sl - 1) * 2, 6.5);
           let opacity = clamp((Math.cos(phi) + 0.55) / 0.3, 0, 1);
-          if (this.still && sl < 0.02) opacity = 0;
+          const heroImg = this.heroes[b.look]?.querySelector('img[data-model-image]');
+          const heroReady = !!(heroImg && heroImg.complete && heroImg.naturalWidth > 0);
+          if (this.still && sl < 0.02 && heroReady) opacity = 0;
           const z = Math.round(scale * 1000);
           this._put(b, x, bottom, scale, opacity, blur, z);
         });
@@ -656,7 +661,9 @@ export function defineRunwayElement() {
             const bottom = ay + sy * k;
             const scale = Math.pow(sr, k);
             let opacity = k <= d - 1 ? 1 - 0.13 * k : Math.max(0, 0.61 * (4 - k));
-            if (this.still && Math.abs(k) < 0.02) opacity = 0;
+            const heroImg = this.heroes[b.look]?.querySelector('img[data-model-image]');
+            const heroReady = !!(heroImg && heroImg.complete && heroImg.naturalWidth > 0);
+            if (this.still && Math.abs(k) < 0.02 && heroReady) opacity = 0;
             const blur = Math.min(0.9 * k, 3.2);
             const z = 1000 - Math.round(10 * k);
             this._put(b, x, bottom, scale, opacity, blur, z);
@@ -1316,6 +1323,9 @@ export function defineRunwayElement() {
       wrap.style.setProperty('--rw-model-h', `${mh}px`);
       figClone.querySelectorAll('img[data-model-image]').forEach((img) => {
         img.sizes = `${Math.round(mh * 0.5625)}px`;
+        if (hero.dataset.hdSrc) {
+          img.srcset = `${hero.dataset.probe} 640w, ${hero.dataset.hdSrc} 1080w`;
+        }
       });
 
       const word = this.lbEl.dataset.word || 'Look';

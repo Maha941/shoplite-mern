@@ -72,12 +72,11 @@ function buildRunwayInnerHTML() {
           <div class="rw__art">
             <img
               src="${look.image640}"
-              srcset="${look.image640} 640w, ${look.image1080} 1080w"
               sizes="(min-width: 1800px) 540px, (min-width: 750px) 420px, 320px"
               loading="eager"
               decoding="async"
-              width="1100"
-              height="1956"
+              width="640"
+              height="1138"
               draggable="false"
               data-model-image
               alt="${esc(look.name)}"
@@ -122,6 +121,7 @@ function buildRunwayInnerHTML() {
         data-name="${esc(look.name)}"
         data-label="Look ${i + 1}: ${esc(look.name)}"
         data-probe="${look.image640}"
+        data-hd-src="${look.image1080}"
         aria-hidden="${i === 0 ? 'false' : 'true'}"
       >
         <div class="rw__morph">
@@ -130,12 +130,11 @@ function buildRunwayInnerHTML() {
             <div class="rw__art">
               <img
                 src="${look.image640}"
-                srcset="${look.image640} 640w, ${look.image1080} 1080w"
                 sizes="(min-width: 1800px) 540px, (min-width: 750px) 420px, 320px"
                 loading="eager"
                 decoding="async"
-                width="1100"
-                height="1956"
+                width="640"
+                height="1138"
                 draggable="false"
                 data-model-image
                 alt="${esc(look.name)}"
