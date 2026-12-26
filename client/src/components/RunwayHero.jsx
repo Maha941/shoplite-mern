@@ -191,15 +191,16 @@ function buildRunwayInnerHTML() {
           .join('');
 
         return `
-          <li class="rw__item" data-rw-card="${n}" style="--i:${n}" data-title="${esc(prod.name)}">
+          <li class="rw__item" data-rw-card="${n}" data-product-id="rw-${prod.id}" style="--i:${n}" data-title="${esc(prod.name)}">
             ${piece.tag ? `<span class="rw__tag"><span class="rw__tag-text">${esc(piece.tag)}</span></span>` : ''}
-            <a
+            <button
+              type="button"
               class="rw__media"
-              href="${prod.url}"
-              target="_blank"
-              rel="noopener noreferrer"
+              data-rw-add
+              aria-controls="${pickerId}"
               tabindex="-1"
               aria-hidden="true"
+              style="padding:0;border:0;width:100%;cursor:pointer;text-align:left;"
             >
               <img
                 src="${prod.image}"
@@ -210,15 +211,16 @@ function buildRunwayInnerHTML() {
                 alt=""
               />
               <span class="rw__num">${n}</span>
-            </a>
+            </button>
             <div class="rw__info">
               <span class="rw__type">${esc(prod.vendor)}</span>
-              <a
+              <button
+                type="button"
                 class="rw__name"
-                href="${prod.url}"
-                target="_blank"
-                rel="noopener noreferrer"
-              >${esc(prod.name)}</a>
+                data-rw-add
+                aria-controls="${pickerId}"
+                style="padding:0;border:0;background-color:transparent;cursor:pointer;text-align:left;"
+              >${esc(prod.name)}</button>
               <span class="rw__price"><span>${prod.priceFormatted}</span></span>
             </div>
             <button
@@ -228,6 +230,7 @@ function buildRunwayInnerHTML() {
               aria-expanded="false"
               aria-controls="${pickerId}"
               aria-label="Add to bag: ${esc(prod.name)}"
+              data-add-label="Add to bag: ${esc(prod.name)}"
               data-added-label="Added to bag: ${esc(prod.name)}"
             >
               <svg class="rw__ico-plus" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">

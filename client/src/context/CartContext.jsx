@@ -40,6 +40,9 @@ export function CartProvider({ children }) {
     }
     setItems(nextItems);
     updateCounters(nextItems);
+    window.dispatchEvent(
+      new CustomEvent('runway:bag-change', { detail: nextItems })
+    );
   }, []);
 
   const refreshCart = useCallback(async () => {

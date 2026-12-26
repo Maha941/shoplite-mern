@@ -26,6 +26,8 @@ Its flagship centerpiece is the interactive **Try the Look. — Runway** hero se
 
 ### B. Unified Cart, Bag Dialog & Checkout
 - **Single Source of Truth:** Runway hero items (with `size`, `variantId`, and `source: 'runway'`) and catalog products share one cart (`shoplite_guest_cart`) synced via `CartContext` and `runway:bag-change` events.
+- **Real-Time Checkmark Sync (`_syncAddedStates()`):** Deleting a piece from the bag dialog, `/cart`, clearing the cart, or placing an order automatically resets the runway panel checkmark (`✓`) back to `+` and unlocks **"Add full look to bag"**.
+- **In-Page Product Selection:** Clicking a runway piece thumbnail or title opens its size picker directly inside the panel (no external Shopify redirects).
 - **Auto Bundle Discount:** Automatically applies **10% off** when 3 or more Runway pieces are in the bag.
 - **Bag Dialog (`#bag-dialog`):** Quantity `− / +`, remove `×`, live subtotal/discount/total, **Proceed to checkout** (`/checkout`), and **View full cart** (`/cart`).
 - **Checkout (`/checkout`):** Accessible for both guests and signed-in users. Includes shipping address form, payment method selection (**Cash on Delivery**, **Credit / Debit Card**, **EasyPaisa / JazzCash**), order summary, and instant order confirmation receipt (`kova_orders_v1` fallback when DB is offline).

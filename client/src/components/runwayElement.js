@@ -1,4 +1,4 @@
-import { addToStylingBag, showBagToast } from '../utils/stylingBag';
+import { addToStylingBag, readBag, showBagToast } from '../utils/stylingBag';
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 const wrapN = (v, n) => ((v % n) + n) % n;
@@ -302,6 +302,11 @@ export function defineRunwayElement() {
         this._updatePickerState(picker, false);
       });
 
+      // Keep checkmarks & "Full look in your bag" strictly synced with real cart
+      this._onBagSync = () => this._syncAddedStates();
+      window.addEventListener('runway:bag-change', this._onBagSync);
+      this._syncAddedStates();
+
       // Measure & initial silent index
       this._measure();
       this._setIndex(0, true);
@@ -325,6 +330,7 @@ export function defineRunwayElement() {
       window.removeEventListener('pointermove', this._onPtrMove);
       window.removeEventListener('pointerup', this._onPtrUp);
       window.removeEventListener('pointercancel', this._onPtrUp);
+      if (this._onBagSync) window.removeEventListener('runway:bag-change', this._onBagSync);
       if (this.openSheetPicker) this._closeSheet(false);
       this.sheetHost?.remove();
       this._booted = false;
@@ -1272,6 +1278,50 @@ export function defineRunwayElement() {
       }
 
       this._checkComplete(panel);
+    }
+
+    _syncAddedStates() {
+      const bag = readBag();
+      const inBagIds = new Set(
+        bag.map((entry) => entry?.product?._id).filter(Boolean)
+      );
+
+      this.panels.forEach((panel) => {
+        const cards = Array.from(panel.querySelectorAll('[data-rw-card]'));
+        let allAdded = cards.length >= 2;
+
+        cards.forEach((card) => {
+          const pid = card.dataset.productId;
+          const isAdded = !!(pid && inBagIds.has(pid));
+          const addBtn = card.querySelector('.rw__add');
+
+          if (isAdded) {
+            card.classList.add('is-added');
+            card.classList.remove('is-picking');
+            if (addBtn) {
+              addBtn.setAttribute(
+                'aria-label',
+                addBtn.dataset.addedLabel || 'Added to bag'
+              );
+              addBtn.removeAttribute('aria-expanded');
+            }
+          } else {
+            allAdded = false;
+            card.classList.remove('is-added');
+            if (addBtn) {
+              addBtn.setAttribute(
+                'aria-label',
+                addBtn.dataset.addLabel || 'Add to bag'
+              );
+              if (!addBtn.hasAttribute('aria-expanded')) {
+                addBtn.setAttribute('aria-expanded', 'false');
+              }
+            }
+          }
+        });
+
+        panel.classList.toggle('is-complete', allAdded);
+      });
     }
 
     _checkComplete(panel) {
